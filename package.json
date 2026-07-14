@@ -1,0 +1,13 @@
+{
+  "name": "duyoufi-invitations",
+  "version": "1.0.0",
+  "description": "نظام ضيوفي المتكامل لإدارة الدعوات والمناسبات",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1"
+  }
+}

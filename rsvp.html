@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>بطاقة الدعوة والـ RSVP - ضيوفي</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- QRCode generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-card: rgba(22, 30, 49, 0.7);
+      --border-color: rgba(212, 175, 55, 0.2);
+      --primary: #d4af37;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --font-family: 'Tajawal', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background-image: radial-gradient(circle at 50% 10%, rgba(212, 175, 55, 0.08) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    .rsvp-container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .event-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background-color: rgba(212, 175, 55, 0.1);
+      border: 1px solid var(--border-color);
+      padding: 0.5rem 1.25rem;
+      border-radius: 30px;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      animation: slideDown 0.5s ease;
+    }
+
+    /* Card Wrapper */
+    .card-wrapper {
+      width: 100%;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+      animation: scaleIn 0.5s ease;
+    }
+
+    .canvas-container {
+      width: 100%;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #invitation-canvas {
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+      display: block;
+    }
+
+    /* Actions Panel */
+    .actions-panel {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    .rsvp-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      font-family: var(--font-family);
+      font-weight: 700;
+      font-size: 1.1rem;
+      cursor: pointer;
+      border: none;
+      transition: all 0.3s ease;
+    }
+
+    .btn-attend {
+      background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(34, 197, 94, 0.25);
+    }
+
+    .btn-attend:hover {
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .btn-decline {
+      background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-decline:hover {
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .btn-disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* Status Notifications */
+    .rsvp-status-message {
+      width: 100%;
+      text-align: center;
+      padding: 1rem;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .status-attending {
+      background-color: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+    }
+
+    .status-non-attending {
+      background-color: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+
+    /* Loader */
+    .loader-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      color: var(--text-muted);
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid rgba(212, 175, 55, 0.1);
+      border-radius: 50%;
+      border-top-color: var(--primary);
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes scaleIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes slideDown {
+      from { transform: translateY(-20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOADING VIEW -->
+  <div class="loader-container" id="rsvp-loader">
+    <div class="spinner"></div>
+    <p>جاري تحميل بطاقة الدعوة الخاصة بك...</p>
+  </div>
+
+  <!-- MAIN RSVP VIEW -->
+  <div class="rsvp-container hidden" id="rsvp-content">
+    <div class="event-badge">
+      <i data-lucide="sparkles"></i>
+      <span id="event-name">تحميل اسم المناسبة...</span>
+    </div>
+
+    <div class="card-wrapper">
+      <div class="canvas-container">
+        <canvas id="invitation-canvas"></canvas>
+      </div>
+
+      <div class="actions-panel">
+        <!-- RSVP Status alert (shown after RSVP has been submitted/selected) -->
+        <div id="rsvp-status-alert" class="rsvp-status-message hidden">
+          <!-- Text and icon filled dynamically -->
+        </div>
+
+        <!-- Google Maps Location Button -->
+        <div id="location-button-wrapper" class="hidden mt-4" style="width: 100%;">
+          <a id="location-link-btn" href="#" target="_blank" class="rsvp-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; font-weight: 700; border-radius: 12px; padding: 0.85rem; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25); transition: transform 0.2s;">
+            <i data-lucide="map-pin"></i>
+            <span>📍 عرض موقع المناسبة (خرائط جوجل)</span>
+          </a>
+        </div>
+
+        <!-- RSVP Deadline Info (Shown if showDeadline is active) -->
+        <div id="rsvp-deadline-info" class="rsvp-status-message hidden mt-4" style="background-color: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.2); color: #e5c158; font-size: 0.95rem; width: 100%;">
+          <!-- Filled dynamically -->
+        </div>
+
+        <div class="btn-group" id="rsvp-buttons">
+          <button class="rsvp-btn btn-attend" onclick="submitRSVP('attending')">
+            <i data-lucide="check-circle-2"></i>
+            <span>سأحضر</span>
+          </button>
+          <button class="rsvp-btn btn-decline" onclick="submitRSVP('non-attending')">
+            <i data-lucide="x-circle"></i>
+            <span>لن أحضر</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offscreen QR container for code drawing -->
+  <div id="hidden-qr-container" style="display:none; width: 256px; height: 256px;"></div>
+
+  <script>
+    let guestId = '';
+    let guestData = null;
+    let eventSettings = null;
+    let cardImage = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      
+      // Parse ID from URL query parameters
+      const urlParams = new URLSearchParams(window.location.search);
+      guestId = urlParams.get('id');
+
+      if (!guestId) {
+        document.getElementById('rsvp-loader').innerHTML = `
+          <i data-lucide="alert-circle" size="48" style="color: var(--danger);"></i>
+          <p class="mt-4">رابط الدعوة غير صالح أو مفقود.</p>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      fetchGuestRSVPDetails();
+    });
+
+    const API_BASE = window.location.protocol.startsWith('http') ? '' : 'http://localhost:3000';
+
+    async function fetchGuestRSVPDetails() {
+      try {
+        const res = await fetch(`${API_BASE}/api/guests/${guestId}`);
+        if (!res.ok) {
+          throw new Error("فشل العثور على المدعو");
+        }
+
+        const data = await res.json();
+        guestData = data.guest;
+        eventSettings = data.settings;
+
+        // Display event name
+        document.getElementById('event-name').textContent = eventSettings.eventName;
+
+        // Load card template image
+        if (eventSettings.cardTemplateUrl) {
+          loadInvitationCard();
+        } else {
+          document.getElementById('rsvp-loader').innerHTML = `
+            <i data-lucide="alert-circle" size="48" style="color: var(--primary);"></i>
+            <p class="mt-4">لم يقم منسق الحفل برفع بطاقة الدعوة بعد.</p>
+          `;
+          lucide.createIcons();
+        }
+      } catch (err) {
+        console.error(err);
+        document.getElementById('rsvp-loader').innerHTML = `
+          <i data-lucide="user-x" size="48" style="color: var(--danger);"></i>
+          <p class="mt-4">تعذر تحميل بيانات المدعو. تأكد من صحة الرابط.</p>
+        `;
+        lucide.createIcons();
+      }
+    }
+
+    function loadInvitationCard() {
+      cardImage = new Image();
+      cardImage.crossOrigin = "anonymous";
+      
+      // Handle relative vs absolute template URL
+      const templateUrl = eventSettings.cardTemplateUrl.startsWith('http') ? eventSettings.cardTemplateUrl : `${API_BASE}${eventSettings.cardTemplateUrl}`;
+      cardImage.src = templateUrl;
+      cardImage.onload = () => {
+        // Draw the personalized card
+        drawCard();
+      };
+      cardImage.onerror = () => {
+        document.getElementById('rsvp-loader').innerHTML = `
+          <i data-lucide="image-off" size="48" style="color: var(--danger);"></i>
+          <p class="mt-4">تعذر تحميل قالب بطاقة الدعوة.</p>
+        `;
+        lucide.createIcons();
+      };
+    }
+
+    function drawCard() {
+      const canvas = document.getElementById('invitation-canvas');
+      const ctx = canvas.getContext('2d');
+
+      // Use template size directly for high resolution
+      const width = cardImage.width;
+      const height = cardImage.height;
+      canvas.width = width;
+      canvas.height = height;
+
+      // Draw background template
+      ctx.drawImage(cardImage, 0, 0, width, height);
+
+      // Scale factor relative to 600px UI configuration width
+      const scale = width / 600;
+
+      // Draw Guest Name if configured
+      if (eventSettings.cardConfig.showName !== false) {
+        ctx.save();
+        const scaledSize = Math.round(eventSettings.cardConfig.nameSize * scale);
+        ctx.font = `bold ${scaledSize}px Tajawal`;
+        ctx.fillStyle = eventSettings.cardConfig.nameColor;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(guestData.name, eventSettings.cardConfig.nameX * scale, eventSettings.cardConfig.nameY * scale);
+        ctx.restore();
+      }
+
+      // Generate actual QR code
+      const qrContainer = document.getElementById('hidden-qr-container');
+      qrContainer.innerHTML = '';
+
+      const qrFg = eventSettings.cardConfig.qrFgColor || "#000000";
+      const qrBgType = eventSettings.cardConfig.qrBgType || "white";
+      const qrBgColor = eventSettings.cardConfig.qrBgColor || "#ffffff";
+      
+      let qrLightColor = "#ffffff";
+      if (qrBgType === 'transparent') {
+        qrLightColor = "rgba(0,0,0,0)";
+      } else if (qrBgType === 'custom') {
+        qrLightColor = qrBgColor;
+      }
+
+      new QRCode(qrContainer, {
+        text: window.location.href, // This RSVP link itself
+        width: 256,
+        height: 256,
+        colorDark: qrFg,
+        colorLight: qrLightColor,
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      // Wait for QR library to output image element
+      setTimeout(() => {
+        const qrImg = qrContainer.querySelector('img');
+        if (qrImg) {
+          ctx.save();
+          const scaledQRX = eventSettings.cardConfig.qrX * scale;
+          const scaledQRY = eventSettings.cardConfig.qrY * scale;
+          const scaledQRSize = eventSettings.cardConfig.qrSize * scale;
+
+          // Draw solid background rectangle if not transparent
+          if (qrBgType !== 'transparent') {
+            ctx.fillStyle = qrLightColor;
+            ctx.fillRect(scaledQRX, scaledQRY, scaledQRSize, scaledQRSize);
+          }
+
+          // Draw QR image
+          ctx.drawImage(qrImg, scaledQRX, scaledQRY, scaledQRSize, scaledQRSize);
+          ctx.restore();
+        }
+
+        // Hide Loader, Show Main content
+        document.getElementById('rsvp-loader').classList.add('hidden');
+        document.getElementById('rsvp-content').classList.remove('hidden');
+
+        // Check if response deadline has passed
+        let deadlinePassed = false;
+        if (eventSettings.rsvpDeadline) {
+          const deadlineDate = new Date(eventSettings.rsvpDeadline);
+          if (deadlineDate < new Date()) {
+            deadlinePassed = true;
+          }
+        }
+
+        if (deadlinePassed) {
+          // Hide RSVP actions
+          document.getElementById('rsvp-buttons').classList.add('hidden');
+          
+          // Display expired warning
+          const alertBox = document.getElementById('rsvp-status-alert');
+          alertBox.className = 'rsvp-status-message status-non-attending';
+          alertBox.innerHTML = `<i data-lucide="calendar-off"></i> <span>عذراً، انتهت المهلة المحددة لتأكيد الحضور لهذه المناسبة.</span>`;
+          alertBox.classList.remove('hidden');
+          
+          // If they chose to attend previously, still show Maps location
+          if (guestData.status === 'attending' && eventSettings.locationUrl) {
+            document.getElementById('location-link-btn').href = eventSettings.locationUrl;
+            document.getElementById('location-button-wrapper').classList.remove('hidden');
+          }
+          lucide.createIcons();
+        } else {
+          // Apply initial RSVP status if already RSVP'd
+          showStatusAlert(guestData.status);
+
+           // Show RSVP deadline alert banner if user has set it to display
+          const infoBox = document.getElementById('rsvp-deadline-info');
+          if (eventSettings.showDeadline && eventSettings.rsvpDeadline) {
+            const deadlineDate = new Date(eventSettings.rsvpDeadline);
+            const calendarType = eventSettings.deadlineCalendarType || "gregorian";
+            const label = eventSettings.deadlineLabel || "آخر موعد لتأكيد الحضور هو:";
+            
+            let formattedDate = "";
+            const optionsGreg = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' };
+            const optionsHijri = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+            
+            const gregStr = deadlineDate.toLocaleDateString('ar-SA', { ...optionsGreg, calendar: 'gregory' });
+            const hijriStr = deadlineDate.toLocaleDateString('ar-SA', { ...optionsHijri, calendar: 'islamic-umalqura' }) + " هـ";
+            
+            if (calendarType === 'hijri') {
+              formattedDate = hijriStr;
+            } else if (calendarType === 'both') {
+              formattedDate = `${gregStr} مـ (الموافق: ${hijriStr})`;
+            } else {
+              formattedDate = gregStr + " مـ";
+            }
+            
+            infoBox.innerHTML = `<i data-lucide="calendar"></i> <span>${escapeHtml(label)} ${formattedDate}</span>`;
+            infoBox.classList.remove('hidden');
+          } else {
+            infoBox.classList.add('hidden');
+          }
+          lucide.createIcons();
+        }
+      }, 150);
+    }
+
+    function showStatusAlert(status) {
+      const alertBox = document.getElementById('rsvp-status-alert');
+      const locationWrapper = document.getElementById('location-button-wrapper');
+      
+      if (status === 'pending') {
+        alertBox.classList.add('hidden');
+        locationWrapper.classList.add('hidden');
+        return;
+      }
+
+      alertBox.className = 'rsvp-status-message'; // reset
+
+      if (status === 'attending') {
+        alertBox.classList.add('status-attending');
+        alertBox.innerHTML = `<i data-lucide="check-circle"></i> <span>${escapeHtml(eventSettings.attendingMessage || "تم تأكيد حضورك، نسعد بلقائك! ✨")}</span>`;
+        
+        // Show maps location button if link is defined
+        if (eventSettings.locationUrl) {
+          document.getElementById('location-link-btn').href = eventSettings.locationUrl;
+          locationWrapper.classList.remove('hidden');
+        } else {
+          locationWrapper.classList.add('hidden');
+        }
+      } else if (status === 'non-attending') {
+        alertBox.classList.add('status-non-attending');
+        alertBox.innerHTML = `<i data-lucide="x-circle"></i> <span>${escapeHtml(eventSettings.nonAttendingMessage || "تم تسجيل اعتذارك عن الحضور.")}</span>`;
+        locationWrapper.classList.add('hidden');
+      }
+
+      alertBox.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    async function submitRSVP(status) {
+      // Disable buttons during request
+      const btns = document.querySelectorAll('.rsvp-btn');
+      btns.forEach(b => b.classList.add('btn-disabled'));
+
+      try {
+        const res = await fetch(`${API_BASE}/api/guests/${guestId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+
+        if (res.ok) {
+          guestData.status = status;
+          showStatusAlert(status);
+        } else {
+          alert("حدث خطأ أثناء إرسال الرد، يرجى المحاولة مرة أخرى.");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("فشل الاتصال بالخادم.");
+      } finally {
+        btns.forEach(b => b.classList.remove('btn-disabled'));
+      }
+    }
+  </script>
+</body>
+</html>
